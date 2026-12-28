@@ -1,0 +1,78 @@
+# Builds the Windows installer, installs it and opens a picture with it.
+# A push to main only tests the build. A version tag such as v1.3.0 also puts the installer on the Releases page.
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check that the version numbers agree
+        shell: bash
+        run: |
+          app=$(node -p "require('./app/package.json').version")
+          top=$(node -p "require('./package.json').version")
+          [ "$app" = "$top" ] || { echo "::error::app/package.json says $app but package.json says $top"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$app" ]; then echo "::error::The tag is $GITHUB_REF_NAME but the app is $app"; exit 1; fi
+
+      - run: npm ci
+      - run: npm run dist
+
+      - name: Install it and open a picture
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          Start-Process dist\gleep-setup.exe -ArgumentList '/S' -Wait
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\gleep.picture\shell\open\command').'(default)'
+          Write-Host "Open with runs: $cmd"
+          $exe = ($cmd -split '"')[1]
+          if (-not (Test-Path $exe)) { throw "gleep was not installed at $exe" }
+          Get-Process gleep -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process $exe -ArgumentList "`"$PWD\docs\screenshot.png`""
+          Start-Sleep 15
+          $win = Get-Process gleep | Where-Object MainWindowHandle -ne 0
+          if (-not $win) { throw 'gleep did not open a window' }
+          Write-Host "Window: $($win.MainWindowTitle)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("$PWD\dist\windows.png")
+          Get-Process gleep | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gleep-windows
+          path: |
+            dist/gleep-setup.exe
+            dist/windows.png
+          retention-days: 14
+
+      - name: Add the installer to the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "gleep ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/gleep-setup.exe --clobber
