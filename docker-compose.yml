@@ -1,0 +1,8 @@
+services:
+  gleep:
+    build: .
+    image: gleep
+    container_name: gleep
+    ports:
+      - "8080:80"
+    restart: unless-stopped
