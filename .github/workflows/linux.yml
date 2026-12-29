@@ -1,0 +1,75 @@
+# Builds the Linux app, installs it and opens a picture with it.
+# A push to main only tests the build. A version tag such as v1.3.0 also puts the files on the Releases page.
+name: Linux app
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check that the version numbers agree
+        run: |
+          app=$(node -p "require('./app/package.json').version")
+          top=$(node -p "require('./package.json').version")
+          [ "$app" = "$top" ] || { echo "::error::app/package.json says $app but package.json says $top"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$app" ]; then echo "::error::The tag is $GITHUB_REF_NAME but the app is $app"; exit 1; fi
+
+      - run: npm ci
+      - run: npm run dist:linux
+
+      - name: Install it and open a picture with both versions
+        timeout-minutes: 8
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./dist/gleep-linux.deb xvfb xdotool imagemagick fuse3
+          Xvfb :99 -screen 0 1400x900x24 &
+          export DISPLAY=:99
+          sleep 2
+          try() { # name, program: opens a picture and looks for the window
+            "$2" "file://$PWD/docs/screenshot.png" &
+            sleep 15
+            xdotool search --onlyvisible --name '^gleep$' || { echo "::error::$1 did not open a window"; exit 1; }
+            import -window root "dist/$1.png"
+            pkill -x gleep; sleep 3
+          }
+          try deb /opt/gleep/gleep
+          try appimage "$PWD/dist/gleep-linux.AppImage"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gleep-linux
+          path: |
+            dist/gleep-linux.AppImage
+            dist/gleep-linux.deb
+            dist/deb.png
+            dist/appimage.png
+          retention-days: 14
+
+      - name: Add the files to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The Windows workflow may be making the same release at this moment, so look again if creating it fails
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "gleep ${GITHUB_REF_NAME#v}" --generate-notes || gh release view "$GITHUB_REF_NAME" >/dev/null
+          gh release upload "$GITHUB_REF_NAME" dist/gleep-linux.AppImage dist/gleep-linux.deb --clobber

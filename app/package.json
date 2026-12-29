@@ -4,6 +4,8 @@
   "version": "1.3.0",
   "description": "gleep picture editor",
   "author": "gleep",
+  "homepage": "https://github.com/rynsockhands/gleep",
+  "desktopName": "gleep.desktop",
   "main": "main.js",
   "license": "UNLICENSED"
 }

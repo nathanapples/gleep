@@ -6,7 +6,8 @@
   "scripts": {
     "prepare-app": "node scripts/prepare.js",
     "start": "npm run prepare-app && electron app",
-    "dist": "npm run prepare-app && electron-builder --win nsis --x64"
+    "dist": "npm run prepare-app && electron-builder --win nsis --x64",
+    "dist:linux": "npm run prepare-app && electron-builder --linux --x64"
   },
   "build": {
     "appId": "app.gleep.desktop",
@@ -23,6 +24,9 @@
       "en-US"
     ],
     "publish": null,
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
     "win": {
       "target": [
         {
@@ -42,6 +46,33 @@
       "createDesktopShortcut": true,
       "shortcutName": "gleep",
       "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "app/icon.png",
+      "category": "Graphics",
+      "synopsis": "Picture editor with editable text and word art",
+      "maintainer": "gleep",
+      "syncDesktopName": true,
+      "artifactName": "gleep-linux.${ext}",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "image/bmp"
+      ],
+      "fileAssociations": [
+        {
+          "ext": "gleep",
+          "name": "gleep project",
+          "description": "gleep project",
+          "mimeType": "application/x-gleep"
+        }
+      ]
     }
   },
   "devDependencies": {

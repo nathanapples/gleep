@@ -1,6 +1,6 @@
 // gleep desktop: a small window around the editor, plus opening and saving files on this computer
 const { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, net } = require('electron');
-const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
+const path = require('path'), fs = require('fs'), { pathToFileURL, fileURLToPath } = require('url');
 
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp', '.gleep': 'application/json' };
 const FILTER = { png: 'PNG picture', jpg: 'JPEG picture', webp: 'WebP picture', gleep: 'gleep project', pdf: 'PDF document', tif: 'TIFF picture', gif: 'GIF picture', bmp: 'BMP picture' };
@@ -13,7 +13,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'gleep', privileges: { standard:
 app.setAppUserModelId('app.gleep.desktop');
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const filesIn = (argv, cwd) => argv.slice(1).filter(a => !a.startsWith('-')).map(a => path.resolve(cwd || process.cwd(), a)).filter(f => TYPES[path.extname(f).toLowerCase()] && fs.existsSync(f));
+// Linux file managers hand over file:// addresses instead of plain paths
+const plain = a => { if (!/^file:\/\//i.test(a)) return a; try { return fileURLToPath(a); } catch { return ''; } };
+const filesIn = (argv, cwd) => argv.slice(1).filter(a => !a.startsWith('-')).map(a => path.resolve(cwd || process.cwd(), plain(a))).filter(f => TYPES[path.extname(f).toLowerCase()] && fs.existsSync(f));
 async function openFiles(list) {
   if (!ready) { waiting.push(...list); return; }
   const out = [];
