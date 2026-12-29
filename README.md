@@ -43,11 +43,11 @@ services:
     image: ghcr.io/rynsockhands/gleep:latest
     container_name: gleep
     ports:
-      - 8080:80
+      - 6969:80
     restart: unless-stopped
 ```
 
-Then run `docker compose up -d` and open `http://<host>:8080`. To update, run `docker compose pull && docker compose up -d`.
+Then run `docker compose up -d` and open `http://<host>:6969`. To update, run `docker compose pull && docker compose up -d`.
 
 - Pictures stay in the browser you made them in. Nothing is uploaded to the server, so there is no folder to mount, and your open tabs don't follow you to another device.
 - There is no login, so keep it on a network you trust.
