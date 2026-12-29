@@ -35,18 +35,26 @@ You can also open `src/index.html` directly in a browser. "Open with" from Windo
 
 ## Run it with Docker
 
-This serves the browser version of gleep, so you can use it from any device on your network. You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+This serves the browser version, so you can use gleep from any device on your network. Create a `docker-compose.yml` with this:
 
+```yaml
+services:
+  gleep:
+    image: ghcr.io/rynsockhands/gleep:latest
+    container_name: gleep
+    ports:
+      - 8080:80
+    restart: unless-stopped
 ```
-docker compose up -d --build
-```
 
-Then open `http://localhost:8080`, or use the server's address from another device. To use a different port, change `8080` in `docker-compose.yml`. After pulling a new version, run the same command again.
+Then run `docker compose up -d` and open `http://<host>:8080`. To update, run `docker compose pull && docker compose up -d`.
 
-- Pictures stay in the browser you made them in. Nothing is uploaded to the server, so your open tabs don't follow you to another device.
+- Pictures stay in the browser you made them in. Nothing is uploaded to the server, so there is no folder to mount, and your open tabs don't follow you to another device.
 - There is no login, so keep it on a network you trust.
 - "Open with" and saving straight over a file need the desktop app. Saving downloads a file instead.
-- Browsers only allow **Copy picture** on `localhost` or over HTTPS.
+- Browsers only allow **Copy picture to clipboard** on `localhost` or over HTTPS.
+
+To build the image from the source instead, run `docker build -t gleep .`
 
 ## What's where
 
@@ -56,6 +64,6 @@ Then open `http://localhost:8080`, or use the server's address from another devi
 | `app/` | The desktop window around it (Electron) |
 | `build/` | App icon and installer settings |
 | `scripts/prepare.js` | Copies the editor into the app and bundles its fonts |
-| `Dockerfile`, `docker-compose.yml` | The browser version, served from a container |
+| `Dockerfile`, `docker-compose.yml` | The browser version, served from a container. `.github/workflows/docker.yml` publishes the image |
 
 The interface uses the Figtree and Fredoka fonts, both under the SIL Open Font License. Most other fonts in the list load from Google Fonts when picked, so they need an internet connection.

@@ -1,8 +1,7 @@
 services:
   gleep:
-    build: .
-    image: gleep
+    image: ghcr.io/rynsockhands/gleep:latest
     container_name: gleep
     ports:
-      - "8080:80"
+      - 8080:80
     restart: unless-stopped
