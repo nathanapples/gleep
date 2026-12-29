@@ -14,4 +14,7 @@ RUN echo 'expires -1;' > gleep.conf
 FROM nginx:stable-alpine
 COPY --from=build /gleep/gleep.conf /etc/nginx/conf.d/
 COPY --from=build /gleep/app/web /usr/share/nginx/html
+# Browsers ask for these two names on their own, so the page needs no icon links
+COPY build/icon.ico /usr/share/nginx/html/favicon.ico
+COPY app/icon.png /usr/share/nginx/html/apple-touch-icon.png
 EXPOSE 80

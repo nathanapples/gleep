@@ -3,3 +3,5 @@
 !package-lock.json
 !scripts
 !src
+!build/icon.ico
+!app/icon.png
